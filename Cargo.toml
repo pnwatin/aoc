@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["aoc-2026", "utils"]
+
+[workspace.dependencies]
+utils = { path = "utils" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
