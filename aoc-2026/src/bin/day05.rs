@@ -1,6 +1,4 @@
-use std::{collections::HashSet, sync::LazyLock};
-
-use regex::{Captures, Regex};
+use std::collections::HashSet;
 
 utils::solution!(5);
 
@@ -14,34 +12,21 @@ enum Pattern {
     Backspace,
 }
 
-type Constructor = fn(&Captures<'_>) -> Option<Pattern>;
-
-static PATTERNS: LazyLock<[(Regex, Constructor); 6]> = LazyLock::new(|| {
-    [
-        (Regex::new(r"^\[(\d+)\]$").unwrap(), |c| {
-            Some(Pattern::Append(c[1].parse().ok()?))
-        }),
-        (Regex::new(r"^\[\*(\d+)\]$").unwrap(), |c| {
-            Some(Pattern::Multiply(c[1].parse().ok()?))
-        }),
-        (Regex::new(r"^\[/(\d+)\]$").unwrap(), |c| {
-            Some(Pattern::Divide(c[1].parse().ok()?))
-        }),
-        (Regex::new(r"^\[(\d+)->(\d+)\]$").unwrap(), |c| {
-            Some(Pattern::Replace(c[1].parse().ok()?, c[2].parse().ok()?))
-        }),
-        (Regex::new(r"^\[oct\]$").unwrap(), |_| Some(Pattern::Octal)),
-        (Regex::new(r"^\[bksp\]$").unwrap(), |_| {
-            Some(Pattern::Backspace)
-        }),
-    ]
-});
-
 impl Pattern {
-    fn parse(input: &str) -> Option<Self> {
-        PATTERNS
-            .iter()
-            .find_map(|(regex, constructor)| constructor(&regex.captures(input)?))
+    fn from_str(value: &str) -> Option<Self> {
+        let ret = match value {
+            "oct" => Pattern::Octal,
+            "bksp" => Pattern::Backspace,
+            x if x.starts_with('*') => Pattern::Multiply(x.strip_prefix('*')?.parse().ok()?),
+            x if x.starts_with('/') => Pattern::Divide(x.strip_prefix('/')?.parse().ok()?),
+            x if x.contains("->") => {
+                let (a, b) = x.split_once("->")?;
+                Pattern::Replace(a.parse().ok()?, b.parse().ok()?)
+            }
+            x => Pattern::Append(x.parse().ok()?),
+        };
+
+        Some(ret)
     }
 
     fn apply(&self, mut target: usize) -> usize {
@@ -94,7 +79,7 @@ impl Pattern {
 fn patterns(input: &str) -> Vec<Pattern> {
     input
         .split_whitespace()
-        .filter_map(Pattern::parse)
+        .filter_map(|s| Pattern::from_str(s.strip_prefix('[').unwrap().strip_suffix(']').unwrap()))
         .collect()
 }
 
